@@ -1,0 +1,96 @@
+use actix_cors::Cors;
+use actix_web::{get, post, web, App, HttpResponse, HttpServer, Responder};
+
+use std::hash::Hash;
+use std::sync::Mutex;
+use serde::{Deserialize, Serialize};
+use reqwest::Client as HttpClient;
+use async_trait::async_trait;
+
+use std::collections::HashMap;
+use std::fs;
+use std::io::Write;
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+
+struct Task{
+    id:u64,
+    name: String,
+    completed: bool
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+
+struct User{
+    id:u64,
+    username: String,
+    password: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+
+struct Database{
+    tasks: HashMap<u64, Task>,
+    users: HashMap<u64, User>,
+    
+}
+
+impl Database {
+    fn new()-> Self{
+        Self{
+            tasks: HashMap::new(),
+            users: HashMap::new(),
+        }
+    }
+
+    // CRUD DATA
+
+    fn insert_task(&mut self, task: Task) {
+        self.tasks.insert(task.id, task);
+    }
+
+    fn get_task(&self, id: &u64)  -> Option<&Task> {
+        self.tasks.get(id)
+    }
+    fn get_all(&self) -> Vec<&Task> {
+        self.tasks.values().collect()
+    }
+
+    fn delete(&mut self, id: &u64) {
+        self.tasks.remove(id);
+    }
+
+    fn update(&mut self,  task: Task) {
+        self.tasks.insert(task.id, task);
+    }
+
+    // UER DATA RELATED FUNCTIONS
+
+    fn insert_user(&mut self, user: User) {
+        self.users.insert(user.id, user);
+    }
+
+    fn get_user_by_name(&self, username: &str) -> Option<&User> {
+        self.users.values().find(|user| user.username == username)
+
+    }
+
+    // DATABASE sAVING
+    fn save_to_file(&self) ->std::io::Result<()> {
+        let data = serde_json::to_string(&self)?;
+        let mut file = fs::File::create("database.json")?;
+        file.write_all(data.as_bytes())?;
+        Ok(())
+    }
+
+    fn load_from_file() -> std::io::Result<Self>{
+        let file_content = fs::read_to_string("database.json")?;
+        let db: Database = serde_json::from_str(&file_content)?;
+        Ok(db)
+    }
+
+}
+
+fn main() {
+    println!("Hello, world!");
+}
