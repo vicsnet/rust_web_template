@@ -45,7 +45,7 @@ impl Database {
 
     // CRUD DATA
 
-    fn insert_task(&mut self, task: Task) {
+    fn insert(&mut self, task: Task) {
         self.tasks.insert(task.id, task);
     }
 
@@ -88,6 +88,18 @@ impl Database {
         let db: Database = serde_json::from_str(&file_content)?;
         Ok(db)
     }
+
+}
+
+struct AppState{
+    db: Mutex<Database>,
+}
+
+async fn create_task(app_state: web::Data<AppState>, task: web::Json<Task>) -> impl Responder {
+    let mut db = app_state.db.lock().unwrap();
+    db.insert(task.into_inner());
+    let _ = db.save_to_file();
+    HttpResponse::Ok().finish()
 
 }
 
